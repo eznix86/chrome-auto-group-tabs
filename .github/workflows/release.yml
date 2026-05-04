@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Tag to release, for example v0.1.0"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -15,6 +21,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -33,14 +41,14 @@ jobs:
       - name: Prepare release assets
         run: |
           mkdir -p dist
-          cp .output/*-chrome.zip "dist/auto-tabs-groups-${{ github.ref_name }}-chrome.zip"
+          cp .output/*-chrome.zip "dist/auto-tabs-groups-${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}-chrome.zip"
           cd dist
           sha256sum *.zip > checksums-sha256.txt
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
           make_latest: true
           draft: false
           generate_release_notes: true
