@@ -1,5 +1,3 @@
-export type RuleMatchType = 'contains' | 'regex';
-
 export type TabGroupColor =
   | 'grey'
   | 'blue'
@@ -14,7 +12,6 @@ export type TabGroupColor =
 export interface TabGroupingRule {
   id: string;
   pattern: string;
-  matchType: RuleMatchType;
   title: string;
   color: TabGroupColor;
   enabled: boolean;
@@ -32,38 +29,24 @@ export const GROUP_COLORS: TabGroupColor[] = [
   'orange',
 ];
 
-export const DEFAULT_RULES: TabGroupingRule[] = [
-  {
-    id: 'entertainment-youtube',
-    pattern: 'youtube.com',
-    matchType: 'regex',
-    title: 'Entertainment',
-    color: 'red',
-    enabled: true,
-  },
-  {
-    id: 'work-caresofts',
-    pattern: 'caresofts',
-    matchType: 'regex',
-    title: 'Work',
-    color: 'blue',
-    enabled: true,
-  },
-  {
-    id: 'cife-work',
-    pattern: 'cife',
-    matchType: 'regex',
-    title: 'Cife Work',
-    color: 'green',
-    enabled: true,
-  },
-];
+export const TAB_GROUP_COLOR_HEX: Record<TabGroupColor, string> = {
+  grey: '#9aa0a6',
+  blue: '#1a73e8',
+  red: '#d93025',
+  yellow: '#fbbc04',
+  green: '#188038',
+  pink: '#d01884',
+  purple: '#9334e6',
+  cyan: '#12b5cb',
+  orange: '#fa7b17',
+};
+
+export const DEFAULT_RULES: TabGroupingRule[] = [];
 
 export function createRule(): TabGroupingRule {
   return {
     id: crypto.randomUUID(),
     pattern: '',
-    matchType: 'regex',
     title: '',
     color: 'grey',
     enabled: true,
@@ -80,4 +63,50 @@ export function matchesRule(rule: TabGroupingRule, value: string): boolean {
   } catch {
     return value.toLowerCase().includes(rule.pattern.trim().toLowerCase());
   }
+}
+
+export function getClosestTabGroupColor(hex: string): TabGroupColor {
+  const target = parseHexColor(hex);
+
+  if (!target) {
+    return 'grey';
+  }
+
+  return GROUP_COLORS.reduce((closestColor, color) => {
+    const closest = parseHexColor(TAB_GROUP_COLOR_HEX[closestColor]);
+    const candidate = parseHexColor(TAB_GROUP_COLOR_HEX[color]);
+
+    if (!closest || !candidate) {
+      return closestColor;
+    }
+
+    return colorDistance(target, candidate) < colorDistance(target, closest)
+      ? color
+      : closestColor;
+  }, 'grey' as TabGroupColor);
+}
+
+function parseHexColor(hex: string): [number, number, number] | undefined {
+  const normalized = hex.trim().replace(/^#/, '');
+
+  if (!/^[0-9a-f]{6}$/i.test(normalized)) {
+    return undefined;
+  }
+
+  return [
+    Number.parseInt(normalized.slice(0, 2), 16),
+    Number.parseInt(normalized.slice(2, 4), 16),
+    Number.parseInt(normalized.slice(4, 6), 16),
+  ];
+}
+
+function colorDistance(
+  [redA, greenA, blueA]: [number, number, number],
+  [redB, greenB, blueB]: [number, number, number],
+): number {
+  return (
+    (redA - redB) ** 2 +
+    (greenA - greenB) ** 2 +
+    (blueA - blueB) ** 2
+  );
 }
